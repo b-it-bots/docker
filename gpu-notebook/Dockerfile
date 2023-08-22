@@ -17,6 +17,7 @@ RUN apt-get update && \
     apt-get install -y libgl1-mesa-dev vim htop curl software-properties-common && \
     apt-get install -y cmake libncurses5-dev libncursesw5-dev git sox && \
     apt-get install -y edgetpu-compiler nvtop zip && \
+    apt-get install -y libxkbcommon0 libxkbcommon-x11-0 && \
     rm -rf /var/lib/apt/lists/*
 
 USER $NB_USER

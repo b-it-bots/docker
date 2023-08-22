@@ -13,15 +13,20 @@ docker-compose build
 This image contains several packages for deep learning projects with NVidia GPU support.
 
 * Build this image
+  
+  The following example uses base image from a2s-institue [gpu-notebook image](https://github.com/a2s-institute/docker-stacks/tree/master/gpu-notebook)
+
   ```
-  bash build_and_publish.sh --cuda 11.3.1-cudnn8-runtime-ubuntu20.04 --registry ghcr.io --publish ""
+  bash build_and_publish.sh --base-image ghcr.io/a2s-institute/docker-stacks/gpu-notebook \
+  --base-image-tag 11.8.0-cudnn8-runtime-ubuntu22.04 --registry ghcr.io --publish "" \
+  --image gpu-notebook
   ```
 
   You can build this image using different cuda versions available [here](https://hub.docker.com/r/nvidia/cuda/tags).
 
 * Run the image locally
   ```
-  docker run --gpus all --name gpu-notebook -it --rm -d -p 8880:8888 ghcr.io/b-it-bots/docker/gpu-notebook:11.3.1-cudnn8-runtime-ubuntu20.04
+  docker run --gpus all --name gpu-notebook -it --rm -d -p 8880:8888 ghcr.io/b-it-bots/docker/gpu-notebook:11.8.0-cudnn8-runtime-ubuntu22.04
   ```
 
 * Login to the container

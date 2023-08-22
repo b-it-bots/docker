@@ -1,33 +1,4 @@
-jupyterhub
-jupyterlab
-keras
-ipywidgets
-nbresuse
-nbgitpuller
-scikit-image 
-matplotlib
-numpy
-pandas
-statsmodels
+# the base requirements are defined in a2s-cluster
+# https://github.com/a2s-institute/docker-stacks/blob/master/gpu-notebook/requirements.txt
+
 sympy
-xlrd
-scikit-learn
-seaborn
-opencv-python
-opencv-contrib-python
-easydict
-Pillow
-spacy
-nltk
-gensim
-imageio
-wikipedia-api
-pydot
-pyyaml
-pypdf2
-pdfkit
-scipy==1.8.1
-tensorflow
-open3d==0.16.0
-ftfy
-timm

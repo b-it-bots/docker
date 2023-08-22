@@ -1,53 +1,22 @@
-ARG BASE_CONTAINER=ghcr.io/b-it-bots/docker/gpu-base-notebook:11.3.1-cudnn8-runtime-ubuntu20.04
+ARG BASE_NOTEBOOK_IMAGE=ghcr.io/a2s-institute/docker-stacks/gpu-notebook:11.8.0-cudnn8-runtime-ubuntu22.04
 
-FROM $BASE_CONTAINER
+FROM $BASE_NOTEBOOK_IMAGE
 
 LABEL maintainer="b-it-bots <robotics@h-brs.de>"
 
 USER root
 
-#Install Google Edge TPU Compiler
-RUN curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | apt-key add -
-RUN echo "deb https://packages.cloud.google.com/apt coral-edgetpu-stable main" | tee /etc/apt/sources.list.d/coral-edgetpu.list
-
-# Install nvtop to monitor the gpu tasks
-RUN add-apt-repository ppa:flexiondotorg/nvtop
-
 RUN apt-get update && \
-    apt-get install -y libgl1-mesa-dev vim htop curl software-properties-common && \
-    apt-get install -y cmake libncurses5-dev libncursesw5-dev git sox && \
-    apt-get install -y edgetpu-compiler nvtop zip && \
     apt-get install -y libxkbcommon0 libxkbcommon-x11-0 && \
     rm -rf /var/lib/apt/lists/*
 
 USER $NB_USER
 
-# install gh cli
-RUN conda install gh --channel conda-forge
-
 COPY requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
-
-# install pytorch
-RUN pip install --upgrade pip 
-RUN pip install torch==1.11.0+cu113 torchvision==0.12.0+cu113 torchaudio==0.11.0+cu113 -f https://download.pytorch.org/whl/cu113/torch_stable.html
-
-# Install nbzip
-RUN pip install --no-cache-dir nbzip==0.1.0 && \
-    jupyter serverextension enable  --sys-prefix --py nbzip && \
-    jupyter nbextension     install --sys-prefix --py nbzip && \
-    jupyter nbextension     enable  --sys-prefix --py nbzip
-
-# Install graphviz via conda
-RUN conda install graphviz
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir -r /tmp/requirements.txt
 
 USER root
 RUN rm /tmp/requirements.txt
 
 USER $NB_USER
-
-EXPOSE 8888
-
-# Configure container startup
-ENTRYPOINT ["tini", "-g", "--"]
-CMD ["start-notebook.sh"]

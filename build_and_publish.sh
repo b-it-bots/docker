@@ -11,7 +11,8 @@ then
   echo " "
   echo "options:"
   echo "-h, --help                    show brief help"
-  echo "-c, --cuda                    cuda image tag e.g. 11.3.1-cudnn8-runtime-ubuntu20.04, default: 11.3.1-cudnn8-runtime-ubuntu20.04"
+  echo "-bi, --base-image             base image tag e.g. ghcr.io/a2s-institute/docker-stacks/gpu-notebook (default)"
+  echo "-bit, --base-image-tag        base image tag e.g. 11.8.0-cudnn8-runtime-ubuntu22.04 (default)"
   echo "-d, --deployment              deployment (dev or prod), default: is empty or not published to registry"
   echo "-r, --registry                container registry e.g. ghcr.io for GitHub container registry, default: docker hub"
   echo "-p, --publish                 option whether to publish <all> or <latest> (default: all), all means publish all tags"
@@ -26,15 +27,20 @@ while test $# -gt 0; do
       echo " "
       echo "options:"
       echo "-h, --help                show brief help"
-      echo "-c, --cuda                cuda image tag e.g. 11.3.1-cudnn8-runtime-ubuntu20.04, default: 11.3.1-cudnn8-runtime-ubuntu20.04"
+      echo "-b, --base-image              base image tag e.g. ghcr.io/a2s-institute/docker-stacks/gpu-notebook:11.8.0-cudnn8-runtime-ubuntu22.04 (default)"
       echo "-d, --deployment          deployment (dev or prod), default: is empty or not published to registry"
       echo "-r, --registry            container registry e.g. ghcr.io for GitHub container registry, default: docker hub"
       echo "-p, --publish             option whether to publish <all> tags or <latest> tags only (default: all)"
       echo "-i, --image               image to build domestic|gpu-notebook|all (default: all)"
       exit 0
       ;;
-    -c|--cuda)
-      CUDA_VERSION="$2"
+    -bi|--base-image)
+      BASE_IMAGE="$2"
+      shift
+      shift
+      ;;
+    -bit|--base-image-tag)
+      BASE_IMAGE_TAG="$2"
       shift
       shift
       ;;
@@ -64,14 +70,24 @@ while test $# -gt 0; do
   esac
 done
 
-if [ -z "$CUDA_VERSION" ]
+if [ -z "$BASE_IMAGE" ]
+then
+  echo "Cuda version is not set, setting it to default ghcr.io/a2s-institute/docker-stacks/gpu-notebook"
+  BASE_IMAGE=ghcr.io/a2s-institute/docker-stacks/gpu-notebook
+fi
+echo "Base image: $BASE_IMAGE"
+
+if [ -z "$BASE_IMAGE" ]
 then
   echo "Cuda version is not set, setting it to default 11.3.1-cudnn8-runtime-ubuntu20.04"
-  CUDA_VERSION=11.3.1-cudnn8-runtime-ubuntu20.04
+  BASE_IMAGE_TAG=11.8.0-cudnn8-runtime-ubuntu22.04
 fi
-echo "Cuda image version: $CUDA_VERSION"
+echo "Base image: $BASE_IMAGE_TAG"
 
-echo "Image version: $VERSION"
+BASE_NOTEBOOK_IMAGE=$BASE_IMAGE:$BASE_IMAGE_TAG
+
+echo "Base notebook image: $BASE_NOTEBOOK_IMAGE"
+
 if [ -z "$CONTAINER_REGISTRY" ]
 then
   echo "Container registry is not set!. Using docker hub registry"
@@ -86,21 +102,15 @@ echo "Container registry/owner = $CONTAINER_REG_OWNER"
 echo "Deployment: $DEPLOYMENT"
 
 function build_and_publish_gpu_notebook {
-  cd gpu-base-notebook
-  GPU_BASE_NOTEBOOK_TAG=$CONTAINER_REG_OWNER/gpu-base-notebook:$CUDA_VERSION
-  GPU_NOTEBOOK_TAG=$CONTAINER_REG_OWNER/gpu-notebook:$CUDA_VERSION
+  GPU_NOTEBOOK_TAG=$CONTAINER_REG_OWNER/gpu-notebook:$BASE_IMAGE_TAG
 
-  # prepare docker file gpu-base-notebook
-  bash generate_dockerfile.sh
+  docker build -t $GPU_NOTEBOOK_TAG --build-arg BASE_NOTEBOOK_IMAGE=$BASE_NOTEBOOK_IMAGE gpu-notebook/
 
-  docker build -t $GPU_BASE_NOTEBOOK_TAG --build-arg ROOT_CONTAINER=nvidia/cuda:$CUDA_VERSION .build/
-  docker build -t $GPU_NOTEBOOK_TAG --build-arg BASE_CONTAINER=$GPU_BASE_NOTEBOOK_TAG ../gpu-notebook/
-
-  if docker run -it --rm -d -p 8880:8888 $GPU_BASE_NOTEBOOK_TAG;
+  if docker run -it --rm -d -p 8880:8888 $BASE_NOTEBOOK_IMAGE;
   then
-    echo "$GPU_BASE_NOTEBOOK_TAG is running";
+    echo "$BASE_NOTEBOOK_IMAGE is running";
   else
-    echo "Failed to run $GPU_BASE_NOTEBOOK_TAG" && exit 1;
+    echo "Failed to run $BASE_NOTEBOOK_IMAGE" && exit 1;
   fi
 
   if docker run -it --rm -d -p 8881:8888 $GPU_NOTEBOOK_TAG;
@@ -112,9 +122,6 @@ function build_and_publish_gpu_notebook {
 
   if [ "$PUBLISH" = "all" ]
   then
-    echo "Pushing $GPU_BASE_NOTEBOOK_TAG"
-    docker push $GPU_BASE_NOTEBOOK_TAG
-
     echo "Pushing $GPU_NOTEBOOK_TAG"
     docker push $GPU_NOTEBOOK_TAG
   else

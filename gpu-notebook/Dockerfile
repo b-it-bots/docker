@@ -20,3 +20,9 @@ USER root
 RUN rm /tmp/requirements.txt
 
 USER $NB_USER
+
+EXPOSE 8888
+
+# Configure container startup
+ENTRYPOINT ["tini", "-g", "--"]
+CMD ["start-notebook.sh"]

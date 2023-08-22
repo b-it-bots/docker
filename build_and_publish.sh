@@ -77,7 +77,7 @@ then
 fi
 echo "Base image: $BASE_IMAGE"
 
-if [ -z "$BASE_IMAGE" ]
+if [ -z "$BASE_IMAGE_TAG" ]
 then
   echo "Cuda version is not set, setting it to default 11.3.1-cudnn8-runtime-ubuntu20.04"
   BASE_IMAGE_TAG=11.8.0-cudnn8-runtime-ubuntu22.04
